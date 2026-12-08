@@ -12,16 +12,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
-class GoldWidgetProvider : AppWidgetProvider() {
+class GoldWidgetProvider : AppWidgetProvider(), KoinComponent {
+
+    private val repository: GoldRepository by inject()
 
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        val repository = GoldRepository.get(context)
-
         updateWidgets(context, appWidgetManager, appWidgetIds, repository.cached())
 
         val pending = goAsync()
@@ -67,12 +69,10 @@ class GoldWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widgetDate, "нет данных")
         }
 
-        val intent = Intent(context, MainActivity::class.java)
-
         val pendingIntent = PendingIntent.getActivity(
             context,
             0,
-            intent,
+            Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 

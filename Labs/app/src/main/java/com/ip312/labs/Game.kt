@@ -15,20 +15,23 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import com.ip312.labs.data.AppDatabase
 import com.ip312.labs.data.GameRecord
+import com.ip312.labs.data.RecordDao
 import com.ip312.labs.data.User
 import com.ip312.labs.gold.GoldRate
 import com.ip312.labs.gold.GoldRepository
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class Game : Fragment(),
     GameListener,
     SensorEventListener {
 
-    private lateinit var viewModel: MainViewModel
+    private val viewModel: MainViewModel by activityViewModel()
+    private val recordDao: RecordDao by inject()
+    private val goldRepository: GoldRepository by inject()
 
     private lateinit var gameView: Buggame
     private lateinit var textScore: TextView
@@ -96,7 +99,6 @@ class Game : Fragment(),
         view: View,
         savedInstanceState: Bundle?
     ) {
-        viewModel = ViewModelProvider(requireActivity())[MainViewModel::class.java]
 
         gameView = view.findViewById(R.id.gameView)
         textScore = view.findViewById(R.id.textScore)
@@ -152,7 +154,7 @@ class Game : Fragment(),
     }
 
     private fun loadGoldRate() {
-        val repository = GoldRepository.get(requireContext())
+        val repository = goldRepository
 
         goldRate = repository.cached()
         showGold()
@@ -388,9 +390,7 @@ class Game : Fragment(),
             playedAt = System.currentTimeMillis()
         )
 
-        val dao = AppDatabase
-            .getInstance(requireContext())
-            .recordDao()
+        val dao = recordDao
 
         resultSaved.text = "Проверка рекорда…"
 

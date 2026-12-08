@@ -1,60 +1,41 @@
 package com.ip312.labs
 
-import android.app.Application
-import android.content.Context
-import android.database.sqlite.SQLiteConstraintException
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ip312.labs.data.AppDatabase
+import com.ip312.labs.data.PlayerRepository
 import com.ip312.labs.data.User
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-class MainViewModel(app: Application) : AndroidViewModel(app) {
-
-    private val db = AppDatabase.getInstance(app)
-
-    private val prefs =
-        app.getSharedPreferences("session", Context.MODE_PRIVATE)
+class MainViewModel(
+    private val players: PlayerRepository
+) : ViewModel() {
 
     private val _currentUser = MutableLiveData<User?>(null)
     val currentUser: LiveData<User?> = _currentUser
 
+    val users: Flow<List<User>> = players.observeAll()
+
     init {
-        val savedId = prefs.getLong(KEY_USER_ID, NO_USER)
-        if (savedId != NO_USER) {
-            viewModelScope.launch {
-                _currentUser.value = db.userDao().getById(savedId)
-            }
+        viewModelScope.launch {
+            _currentUser.value = players.loadSavedUser()
         }
     }
 
-    suspend fun getAllUsers(): List<User> =
-        db.userDao().getAll().sortedBy { it.name.lowercase() }
+    suspend fun getAllUsers(): List<User> = players.getAll()
 
     fun selectUser(user: User) {
         _currentUser.value = user
-        prefs.edit().putLong(KEY_USER_ID, user.id).apply()
+        players.saveCurrentUserId(user.id)
     }
 
     suspend fun registerUser(user: User): User? {
-        val dao = db.userDao()
+        val registered = players.register(user) ?: return null
 
-        if (dao.findByName(user.name) != null) {
-            return null
-        }
+        selectUser(registered)
 
-        return try {
-            val id = dao.insert(user)
-            user.copy(id = id).also { selectUser(it) }
-        } catch (e: SQLiteConstraintException) {
-            null
-        }
-    }
-
-    private companion object {
-        const val KEY_USER_ID = "current_user_id"
-        const val NO_USER = -1L
+        return registered
     }
 }

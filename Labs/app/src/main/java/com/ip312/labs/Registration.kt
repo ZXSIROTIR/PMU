@@ -15,14 +15,14 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.ip312.labs.data.User
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class Registration : Fragment() {
 
-    private lateinit var viewModel: MainViewModel
+    private val viewModel: MainViewModel by activityViewModel()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,7 +42,6 @@ class Registration : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        viewModel = ViewModelProvider(requireActivity())[MainViewModel::class.java]
 
         val editName = view.findViewById<EditText>(R.id.editName)
 
@@ -159,7 +158,7 @@ class Registration : Fragment() {
 
                 if (player == null) {
                     editName.error =
-                        "Игрок с таким ФИО уже есть. Выберите его в меню (⋮)"
+                        "Игрок с таким ФИО уже есть. Выберите его на вкладке «Игроки»"
                     return@launch
                 }
 

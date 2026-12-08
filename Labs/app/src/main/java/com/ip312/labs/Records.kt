@@ -12,21 +12,19 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.ip312.labs.data.AppDatabase
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class Records : Fragment() {
+
+    private val viewModel: RecordsViewModel by viewModel()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return inflater.inflate(
-            R.layout.records,
-            container,
-            false
-        )
+        return inflater.inflate(R.layout.records, container, false)
     }
 
     override fun onViewCreated(
@@ -35,31 +33,22 @@ class Records : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        val recycler =
-            view.findViewById<RecyclerView>(R.id.recyclerRecords)
-
-        val textEmpty =
-            view.findViewById<TextView>(R.id.textEmpty)
+        val recycler = view.findViewById<RecyclerView>(R.id.recyclerRecords)
+        val textEmpty = view.findViewById<TextView>(R.id.textEmpty)
 
         val adapter = RecordsAdapter()
 
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.addItemDecoration(
-            DividerItemDecoration(
-                requireContext(),
-                DividerItemDecoration.VERTICAL
-            )
+            DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL)
         )
         recycler.adapter = adapter
 
-        val dao = AppDatabase
-            .getInstance(requireContext())
-            .recordDao()
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                dao.observeTop().collect { rows ->
+                viewModel.records.collect { rows ->
                     adapter.submit(rows)
+
                     textEmpty.visibility =
                         if (rows.isEmpty()) View.VISIBLE else View.GONE
                 }

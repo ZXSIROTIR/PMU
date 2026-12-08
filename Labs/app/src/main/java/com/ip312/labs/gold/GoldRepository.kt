@@ -5,36 +5,18 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import retrofit2.Retrofit
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.concurrent.TimeUnit
 
-class GoldRepository private constructor(context: Context) {
+class GoldRepository(
+    private val api: CbrApi,
+    context: Context
+) {
 
     private val prefs = context.applicationContext
         .getSharedPreferences("gold_rate", Context.MODE_PRIVATE)
-
-    private val api: CbrApi = Retrofit.Builder()
-        .baseUrl("https://www.cbr.ru/")
-        .client(
-            OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(10, TimeUnit.SECONDS)
-                .addInterceptor { chain ->
-                    chain.proceed(
-                        chain.request().newBuilder()
-                            .header("User-Agent", "Mozilla/5.0 (Android) BugsGame")
-                            .build()
-                    )
-                }
-                .build()
-        )
-        .build()
-        .create(CbrApi::class.java)
 
     fun cached(): GoldRate? {
         val rate = prefs.getString(KEY_RATE, null)?.toDoubleOrNull()
@@ -47,9 +29,7 @@ class GoldRepository private constructor(context: Context) {
         try {
             val (from, to) = requestRange()
 
-            val body = api.getMetals(from, to)
-
-            val rate = body.use {
+            val rate = api.getMetals(from, to).use {
                 CbrXmlParser.parseGold(it.byteStream())
             }
 
@@ -82,20 +62,10 @@ class GoldRepository private constructor(context: Context) {
         )
     }
 
-    companion object {
-
-        private const val TAG = "GoldRepository"
-        private const val KEY_RATE = "rate"
-        private const val KEY_DATE = "date"
-        private const val DAY_MS = 24L * 60 * 60 * 1000
-
-        @Volatile
-        private var instance: GoldRepository? = null
-
-        fun get(context: Context): GoldRepository =
-            instance ?: synchronized(this) {
-                instance ?: GoldRepository(context.applicationContext)
-                    .also { instance = it }
-            }
+    private companion object {
+        const val TAG = "GoldRepository"
+        const val KEY_RATE = "rate"
+        const val KEY_DATE = "date"
+        const val DAY_MS = 24L * 60 * 60 * 1000
     }
 }
