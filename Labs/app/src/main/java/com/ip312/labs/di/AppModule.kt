@@ -1,6 +1,7 @@
 package com.ip312.labs.di
 
 import androidx.room.Room
+import com.ip312.labs.game.GameViewModel
 import com.ip312.labs.MainViewModel
 import com.ip312.labs.RecordsViewModel
 import com.ip312.labs.data.AppDatabase
@@ -29,5 +30,6 @@ val appModule = module {
     single { PlayerRepository(get(), androidContext()) }
 
     viewModelOf(::MainViewModel)
+    viewModelOf(::GameViewModel)
     viewModelOf(::RecordsViewModel)
 }

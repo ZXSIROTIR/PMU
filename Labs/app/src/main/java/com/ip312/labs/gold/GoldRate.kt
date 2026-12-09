@@ -22,5 +22,7 @@ data class GoldRate(
 
     companion object {
         const val POINTS_PER_RUB = 0.01
+
+        val DEFAULT = GoldRate(10_000.0, "")
     }
 }
