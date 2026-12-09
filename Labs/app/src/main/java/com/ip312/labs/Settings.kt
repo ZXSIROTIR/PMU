@@ -1,6 +1,5 @@
 package com.ip312.labs
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -9,26 +8,19 @@ import android.widget.CheckBox
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import com.ip312.labs.data.SettingsRepository
+import org.koin.android.ext.android.inject
 
 class Settings : Fragment() {
 
-    private val prefs by lazy {
-        requireContext().getSharedPreferences(
-            "game_settings",
-            Context.MODE_PRIVATE
-        )
-    }
+    private val settings: SettingsRepository by inject()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return inflater.inflate(
-            R.layout.settings,
-            container,
-            false
-        )
+        return inflater.inflate(R.layout.settings, container, false)
     }
 
     override fun onViewCreated(
@@ -37,97 +29,57 @@ class Settings : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        val seekSpeed =
-            view.findViewById<SeekBar>(R.id.seekSpeed)
+        val current = settings.load()
 
-        val textSpeed =
-            view.findViewById<TextView>(R.id.textSpeed)
+        bindSeekBar(
+            view, R.id.seekSpeed, R.id.textSpeed, current.speedProgress,
+            label = { p -> "Скорость игры: ${p + 1}" }
+        ) { p -> settings.update { it.copy(speedProgress = p) } }
 
-        val seekCockroaches =
-            view.findViewById<SeekBar>(
-                R.id.seekCockroaches
-            )
+        bindSeekBar(
+            view, R.id.seekCockroaches, R.id.textCockroaches, current.maxBugsProgress,
+            label = { p -> "Максимум тараканов: ${p + 1}" }
+        ) { p -> settings.update { it.copy(maxBugsProgress = p) } }
 
-        val textCockroaches =
-            view.findViewById<TextView>(
-                R.id.textCockroaches
-            )
+        bindSeekBar(
+            view, R.id.seekBonus, R.id.textBonus, current.bonusProgress,
+            label = { p -> "Интервал бонусов: ${p + 1} сек." }
+        ) { p -> settings.update { it.copy(bonusProgress = p) } }
 
-        val seekBonus =
-            view.findViewById<SeekBar>(
-                R.id.seekBonus
-            )
+        bindSeekBar(
+            view, R.id.seekRound, R.id.textRound, current.roundProgress,
+            label = { p -> "Длительность раунда: ${p + 1} мин." }
+        ) { p -> settings.update { it.copy(roundProgress = p) } }
 
-        val textBonus =
-            view.findViewById<TextView>(
-                R.id.textBonus
-            )
+        bindSeekBar(
+            view, R.id.seekBugSize, R.id.textBugSize, current.sizeProgress,
+            label = { p -> "Размер жуков: ${p + 1}" }
+        ) { p -> settings.update { it.copy(sizeProgress = p) } }
 
-        val seekRound =
-            view.findViewById<SeekBar>(
-                R.id.seekRound
-            )
+        view.findViewById<CheckBox>(R.id.checkArachno).apply {
+            isChecked = current.arachnophobia
 
-        val textRound =
-            view.findViewById<TextView>(
-                R.id.textRound
-            )
-
-        val seekBugSize =
-            view.findViewById<SeekBar>(
-                R.id.seekBugSize
-            )
-
-        val textBugSize =
-            view.findViewById<TextView>(
-                R.id.textBugSize
-            )
-
-        val checkArachno =
-            view.findViewById<CheckBox>(
-                R.id.checkArachno
-            )
-
-        checkArachno.isChecked =
-            prefs.getBoolean("arachnophobia", false)
-
-        checkArachno.setOnCheckedChangeListener { _, checked ->
-            prefs.edit()
-                .putBoolean("arachnophobia", checked)
-                .apply()
+            setOnCheckedChangeListener { _, checked ->
+                settings.update { it.copy(arachnophobia = checked) }
+            }
         }
+    }
 
-        seekSpeed.progress =
-            prefs.getInt("speed", 1)
+    private fun bindSeekBar(
+        root: View,
+        seekId: Int,
+        textId: Int,
+        progress: Int,
+        label: (Int) -> String,
+        onChange: (Int) -> Unit
+    ) {
+        val seek = root.findViewById<SeekBar>(seekId)
+        val text = root.findViewById<TextView>(textId)
 
-        seekCockroaches.progress =
-            prefs.getInt("cockroaches", 4)
+        seek.progress = progress
+        text.text = label(progress)
 
-        seekBonus.progress =
-            prefs.getInt("bonus", 14)
-
-        seekRound.progress =
-            prefs.getInt("round", 4)
-
-        seekBugSize.progress =
-            prefs.getInt("bugSize", 4)
-
-        textSpeed.text =
-            "Скорость игры: ${seekSpeed.progress + 1}"
-
-        textCockroaches.text =
-            "Максимум тараканов: ${seekCockroaches.progress + 1}"
-
-        textBonus.text =
-            "Интервал бонусов: ${seekBonus.progress + 1} сек."
-
-        textRound.text =
-            "Длительность раунда: ${seekRound.progress + 1} мин."
-
-        textBugSize.text =
-            "Размер жуков: ${seekBugSize.progress + 2}"
-
-        seekSpeed.setOnSeekBarChangeListener(
+        seek.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
 
                 override fun onProgressChanged(
@@ -135,134 +87,14 @@ class Settings : Fragment() {
                     progress: Int,
                     fromUser: Boolean
                 ) {
-                    textSpeed.text =
-                        "Скорость игры: ${progress + 1}"
-
-                    prefs.edit()
-                        .putInt("speed", progress)
-                        .apply()
+                    text.text = label(progress)
+                    onChange(progress)
                 }
 
-                override fun onStartTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {
                 }
 
-                override fun onStopTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-            }
-        )
-
-        seekCockroaches.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-
-                override fun onProgressChanged(
-                    seekBar: SeekBar?,
-                    progress: Int,
-                    fromUser: Boolean
-                ) {
-                    textCockroaches.text =
-                        "Максимум тараканов: ${progress + 1}"
-
-                    prefs.edit()
-                        .putInt("cockroaches", progress)
-                        .apply()
-                }
-
-                override fun onStartTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-
-                override fun onStopTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-            }
-        )
-
-        seekBonus.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-
-                override fun onProgressChanged(
-                    seekBar: SeekBar?,
-                    progress: Int,
-                    fromUser: Boolean
-                ) {
-                    textBonus.text =
-                        "Интервал бонусов: ${progress + 1} сек."
-
-                    prefs.edit()
-                        .putInt("bonus", progress)
-                        .apply()
-                }
-
-                override fun onStartTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-
-                override fun onStopTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-            }
-        )
-
-        seekRound.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-
-                override fun onProgressChanged(
-                    seekBar: SeekBar?,
-                    progress: Int,
-                    fromUser: Boolean
-                ) {
-                    textRound.text =
-                        "Длительность раунда: ${progress + 1} мин."
-
-                    prefs.edit()
-                        .putInt("round", progress)
-                        .apply()
-                }
-
-                override fun onStartTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-
-                override fun onStopTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-            }
-        )
-
-        seekBugSize.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-
-                override fun onProgressChanged(
-                    seekBar: SeekBar?,
-                    progress: Int,
-                    fromUser: Boolean
-                ) {
-                    textBugSize.text =
-                        "Размер жуков: ${progress + 2}"
-
-                    prefs.edit()
-                        .putInt("bugSize", progress)
-                        .apply()
-                }
-
-                override fun onStartTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-
-                override fun onStopTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
                 }
             }
         )

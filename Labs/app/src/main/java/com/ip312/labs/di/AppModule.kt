@@ -5,6 +5,7 @@ import com.ip312.labs.MainViewModel
 import com.ip312.labs.RecordsViewModel
 import com.ip312.labs.data.AppDatabase
 import com.ip312.labs.data.PlayerRepository
+import com.ip312.labs.data.SettingsRepository
 import com.ip312.labs.gold.GoldRepository
 import com.ip312.labs.gold.createCbrApi
 import org.koin.android.ext.koin.androidContext
@@ -24,6 +25,7 @@ val appModule = module {
     single { createCbrApi() }
     single { GoldRepository(get(), androidContext()) }
 
+    single { SettingsRepository(androidContext()) }
     single { PlayerRepository(get(), androidContext()) }
 
     viewModelOf(::MainViewModel)
