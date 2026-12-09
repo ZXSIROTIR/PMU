@@ -19,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import com.ip312.labs.data.User
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import java.util.Calendar
 
 class Registration : Fragment() {
 
@@ -29,11 +30,7 @@ class Registration : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return inflater.inflate(
-            R.layout.registration,
-            container,
-            false
-        )
+        return inflater.inflate(R.layout.registration, container, false)
     }
 
     override fun onViewCreated(
@@ -42,87 +39,22 @@ class Registration : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-
         val editName = view.findViewById<EditText>(R.id.editName)
+        val radioGender = view.findViewById<RadioGroup>(R.id.radioGender)
+        val spinnerCourse = view.findViewById<Spinner>(R.id.spinnerCourse)
+        val textDifficulty = view.findViewById<TextView>(R.id.textDifficulty)
+        val seekDifficulty = view.findViewById<SeekBar>(R.id.seekDifficulty)
+        val calendarBirth = view.findViewById<CalendarView>(R.id.calendarBirth)
+        val buttonRegister = view.findViewById<Button>(R.id.buttonRegister)
+        val textResult = view.findViewById<TextView>(R.id.textResult)
+        val imageZodiac = view.findViewById<ImageView>(R.id.imageZodiac)
 
-        val radioGender =
-            view.findViewById<RadioGroup>(R.id.radioGender)
+        setupCourseSpinner(spinnerCourse)
+        setupDifficulty(seekDifficulty, textDifficulty)
 
-        val spinnerCourse =
-            view.findViewById<Spinner>(R.id.spinnerCourse)
-
-        val courses = arrayOf(
-            "1 курс",
-            "2 курс",
-            "3 курс",
-            "4 курс"
-        )
-
-        val adapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_item,
-            courses
-        )
-
-        adapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        )
-
-        spinnerCourse.adapter = adapter
-
-        val textDifficulty =
-            view.findViewById<TextView>(R.id.textDifficulty)
-
-        val seekDifficulty =
-            view.findViewById<SeekBar>(R.id.seekDifficulty)
-
-        seekDifficulty.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-
-                override fun onProgressChanged(
-                    seekBar: SeekBar?,
-                    progress: Int,
-                    fromUser: Boolean
-                ) {
-                    textDifficulty.text =
-                        "Уровень: ${progress + 1}"
-                }
-
-                override fun onStartTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-
-                override fun onStopTrackingTouch(
-                    seekBar: SeekBar?
-                ) {
-                }
-            }
-        )
-
-        val calendarBirth =
-            view.findViewById<CalendarView>(R.id.calendarBirth)
-
-        var selectedDay = 3
-        var selectedMonth = 9
-        var selectedYear = 2004
-
-        calendarBirth.setOnDateChangeListener {
-                _, year, month, dayOfMonth ->
-
-            selectedYear = year
-            selectedMonth = month + 1
-            selectedDay = dayOfMonth
+        if (savedInstanceState == null) {
+            calendarBirth.date = DEFAULT_BIRTH_DATE_MS
         }
-
-        val buttonRegister =
-            view.findViewById<Button>(R.id.buttonRegister)
-
-        val textResult =
-            view.findViewById<TextView>(R.id.textResult)
-
-        val imageZodiac =
-            view.findViewById<ImageView>(R.id.imageZodiac)
 
         buttonRegister.setOnClickListener {
 
@@ -139,13 +71,21 @@ class Registration : Fragment() {
                 else -> "Не указан"
             }
 
+            val birth = Calendar.getInstance().apply {
+                timeInMillis = calendarBirth.date
+            }
+
+            val day = birth.get(Calendar.DAY_OF_MONTH)
+            val month = birth.get(Calendar.MONTH) + 1
+            val year = birth.get(Calendar.YEAR)
+
             val newUser = User(
                 name = name,
                 gender = gender,
                 course = spinnerCourse.selectedItem.toString(),
                 difficulty = seekDifficulty.progress + 1,
-                birthDate = "$selectedDay.$selectedMonth.$selectedYear",
-                zodiac = getZodiac(selectedDay, selectedMonth)
+                birthDate = "$day.$month.$year",
+                zodiac = ZodiacSign.of(day, month).title
             )
 
             buttonRegister.isEnabled = false
@@ -162,35 +102,6 @@ class Registration : Fragment() {
                     return@launch
                 }
 
-                val zodiacImage = when (player.zodiac) {
-                    "Овен" -> R.drawable.aries
-                    "Телец" -> R.drawable.taurus
-                    "Близнецы" -> R.drawable.gemini
-                    "Рак" -> R.drawable.cancer
-                    "Лев" -> R.drawable.leo
-                    "Дева" -> R.drawable.virgo
-                    "Весы" -> R.drawable.libra
-                    "Скорпион" -> R.drawable.scorpio
-                    "Стрелец" -> R.drawable.sagittarius
-                    "Козерог" -> R.drawable.capricorn
-                    "Водолей" -> R.drawable.aquarius
-                    "Рыбы" -> R.drawable.pisces
-                    else -> 0
-                }
-
-                if (zodiacImage != 0) {
-                    imageZodiac.setImageResource(zodiacImage)
-                }
-
-                textResult.text = """
-                    ФИО: ${player.name}
-                    Пол: ${player.gender}
-                    Курс: ${player.course}
-                    Уровень игры: ${player.difficulty}
-                    Дата рождения: ${player.birthDate}
-                    Знак зодиака: ${player.zodiac}
-                """.trimIndent()
-
                 Toast.makeText(
                     requireContext(),
                     "Игрок «${player.name}» зарегистрирован",
@@ -201,47 +112,77 @@ class Registration : Fragment() {
                 radioGender.clearCheck()
             }
         }
+
+        viewModel.currentUser.observe(viewLifecycleOwner) { player ->
+            showProfile(player, textResult, imageZodiac)
+        }
     }
 
-    private fun getZodiac(
-        day: Int,
-        month: Int
-    ): String {
-        return when {
-            month == 1 && day >= 20 ||
-                    month == 2 && day <= 18 -> "Водолей"
+    private fun setupCourseSpinner(spinner: Spinner) {
+        val adapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_item,
+            arrayOf("1 курс", "2 курс", "3 курс", "4 курс")
+        )
 
-            month == 2 && day >= 19 ||
-                    month == 3 && day <= 20 -> "Рыбы"
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 
-            month == 3 && day >= 21 ||
-                    month == 4 && day <= 19 -> "Овен"
+        spinner.adapter = adapter
+    }
 
-            month == 4 && day >= 20 ||
-                    month == 5 && day <= 20 -> "Телец"
+    private fun setupDifficulty(seek: SeekBar, text: TextView) {
+        seek.setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
 
-            month == 5 && day >= 21 ||
-                    month == 6 && day <= 20 -> "Близнецы"
+                override fun onProgressChanged(
+                    seekBar: SeekBar?,
+                    progress: Int,
+                    fromUser: Boolean
+                ) {
+                    text.text = "Уровень: ${progress + 1}"
+                }
 
-            month == 6 && day >= 21 ||
-                    month == 7 && day <= 22 -> "Рак"
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                }
 
-            month == 7 && day >= 23 ||
-                    month == 8 && day <= 22 -> "Лев"
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                }
+            }
+        )
+    }
 
-            month == 8 && day >= 23 ||
-                    month == 9 && day <= 22 -> "Дева"
-
-            month == 9 && day >= 23 ||
-                    month == 10 && day <= 22 -> "Весы"
-
-            month == 10 && day >= 23 ||
-                    month == 11 && day <= 21 -> "Скорпион"
-
-            month == 11 && day >= 22 ||
-                    month == 12 && day <= 21 -> "Стрелец"
-
-            else -> "Козерог"
+    private fun showProfile(
+        player: User?,
+        textResult: TextView,
+        imageZodiac: ImageView
+    ) {
+        if (player == null) {
+            textResult.text = ""
+            imageZodiac.setImageDrawable(null)
+            return
         }
+
+        textResult.text = """
+            ФИО: ${player.name}
+            Пол: ${player.gender}
+            Курс: ${player.course}
+            Уровень игры: ${player.difficulty}
+            Дата рождения: ${player.birthDate}
+            Знак зодиака: ${player.zodiac}
+        """.trimIndent()
+
+        val sign = ZodiacSign.byTitle(player.zodiac)
+
+        if (sign != null) {
+            imageZodiac.setImageResource(sign.imageRes)
+        } else {
+            imageZodiac.setImageDrawable(null)
+        }
+    }
+
+    private companion object {
+        val DEFAULT_BIRTH_DATE_MS: Long = Calendar.getInstance().apply {
+            set(2004, Calendar.SEPTEMBER, 3, 12, 0, 0)
+        }.timeInMillis
     }
 }
