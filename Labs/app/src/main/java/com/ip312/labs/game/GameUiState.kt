@@ -1,5 +1,6 @@
 package com.ip312.labs.game
 
+import com.ip312.labs.abilities.AbilitiesState
 import com.ip312.labs.gold.GoldRate
 
 enum class GameStatus { IDLE, RUNNING, FINISHED }
@@ -16,7 +17,9 @@ data class GameUiState(
     val goldRate: GoldRate? = null,
     val result: GameResult? = null,
     val saveStatus: SaveStatus = SaveStatus.NONE,
-    val playerName: String = ""
+    val playerName: String = "",
+    val abilities: AbilitiesState = AbilitiesState(),
+    val coinsEarned: Int = 0
 )
 
 sealed interface GameEvent {

@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.ip312.labs.abilities.AbilityType
 import com.ip312.labs.data.User
 import com.ip312.labs.game.BugScreamPlayer
 import com.ip312.labs.game.GameEvent
@@ -65,6 +66,19 @@ class Game : Fragment() {
         val startPanel = view.findViewById<View>(R.id.startPanel)
         val textStartPlayer = view.findViewById<TextView>(R.id.textStartPlayer)
         val buttonStart = view.findViewById<Button>(R.id.buttonStart)
+
+        val textAbilities = view.findViewById<TextView>(R.id.textAbilities)
+
+        val abilityButtons = mapOf(
+            AbilityType.FREEZE to view.findViewById<Button>(R.id.buttonFreeze),
+            AbilityType.BOMB to view.findViewById<Button>(R.id.buttonBomb),
+            AbilityType.SLOW to view.findViewById<Button>(R.id.buttonSlow),
+            AbilityType.MULTI_STRIKE to view.findViewById<Button>(R.id.buttonMulti)
+        )
+
+        for ((type, button) in abilityButtons) {
+            button.setOnClickListener { gameViewModel.useAbility(type) }
+        }
 
         gameView.attach(gameViewModel.engine)
 
@@ -126,7 +140,7 @@ class Game : Fragment() {
                 resultAccuracy.text = "Точность: ${result.accuracy}%"
             }
 
-            resultSaved.text = when (state.saveStatus) {
+            val saveText = when (state.saveStatus) {
                 SaveStatus.NONE -> ""
                 SaveStatus.SAVING -> "Проверка рекорда…"
                 SaveStatus.NEW_BEST ->
@@ -135,7 +149,22 @@ class Game : Fragment() {
                     "Личный рекорд игрока «${state.playerName}» не побит"
             }
 
+            resultSaved.text =
+                if (state.coinsEarned > 0) {
+                    listOf(saveText, "Монеты за раунд: +${state.coinsEarned}")
+                        .filter { it.isNotEmpty() }
+                        .joinToString("\n")
+                } else {
+                    saveText
+                }
+
             screamPlayer.setPlaying(state.bonusSecondsLeft > 0L)
+
+            if (state.status == GameStatus.RUNNING) {
+                gameView.invalidate()
+            }
+
+            renderAbilities(state, abilityButtons, textAbilities)
         }
 
         fun showEvent(event: GameEvent) {
@@ -171,6 +200,35 @@ class Game : Fragment() {
                 launch { gameViewModel.events.collect { showEvent(it) } }
             }
         }
+    }
+
+    private fun renderAbilities(
+        state: GameUiState,
+        buttons: Map<AbilityType, Button>,
+        hint: TextView
+    ) {
+        val running = state.status == GameStatus.RUNNING
+        val abilities = state.abilities
+
+        for ((type, button) in buttons) {
+
+            val charges = abilities.charges[type] ?: 0
+            val secondsLeft = abilities.activeSecondsLeft[type]
+            val armed = type == AbilityType.BOMB && abilities.bombArmed
+
+            button.text = when {
+                secondsLeft != null -> "${type.title}\n$secondsLeft с"
+                armed -> "${type.title}\nготова"
+                else -> "${type.title}\n×$charges"
+            }
+
+            button.isEnabled =
+                running && charges > 0 && secondsLeft == null && !armed
+        }
+
+        hint.text =
+            if (running && abilities.bombArmed) "Бомба заряжена: нажмите на поле"
+            else ""
     }
 
     private fun goldLine(rate: GoldRate?): String =

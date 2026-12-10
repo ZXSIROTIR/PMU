@@ -13,6 +13,7 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.ip312.labs.game.Bonus
+import com.ip312.labs.game.Explosion
 import com.ip312.labs.game.GameEngine
 import kotlin.math.atan2
 import kotlin.math.sin
@@ -32,6 +33,11 @@ class Buggame @JvmOverloads constructor(
     }
 
     private val bonusPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private val explosionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 10f
+    }
 
     private val skins: Map<BugType, Drawable?> = mapOf(
         BugType.NORMAL to ContextCompat.getDrawable(context, R.drawable.bug_normal),
@@ -75,9 +81,23 @@ class Buggame @JvmOverloads constructor(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
 
-        if (event.action == MotionEvent.ACTION_DOWN) {
-            engine?.onTouch(event.x, event.y)
-            invalidate()
+        when (event.actionMasked) {
+
+            MotionEvent.ACTION_DOWN -> {
+                engine?.onTouch(event.x, event.y)
+                invalidate()
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                val index = event.actionIndex
+
+                engine?.onTouch(
+                    event.getX(index),
+                    event.getY(index),
+                    extraPointer = true
+                )
+                invalidate()
+            }
         }
 
         return true
@@ -101,6 +121,16 @@ class Buggame @JvmOverloads constructor(
 
         engine.bonus?.let {
             drawBonus(canvas, it, now, engine.bonusLifetimeMs)
+        }
+
+        if (engine.isFrozen) {
+            canvas.drawColor(Color.argb(45, 80, 170, 255))
+        } else if (engine.isSlowed) {
+            canvas.drawColor(Color.argb(35, 255, 170, 0))
+        }
+
+        engine.lastExplosion?.let {
+            drawExplosion(canvas, it, now)
         }
 
         if (engine.isRunning) {
@@ -170,6 +200,34 @@ class Buggame @JvmOverloads constructor(
         canvas.drawCircle(bug.position.x, bug.position.y, bug.size * 0.55f, bodyPaint)
     }
 
+    private fun drawExplosion(
+        canvas: Canvas,
+        explosion: Explosion,
+        now: Long
+    ) {
+        val age = now - explosion.time
+
+        if (age < 0L || age > EXPLOSION_DURATION_MS) {
+            return
+        }
+
+        val progress = age / EXPLOSION_DURATION_MS.toFloat()
+
+        explosionPaint.color = Color.argb(
+            (255 * (1f - progress)).toInt(),
+            255,
+            120,
+            0
+        )
+
+        canvas.drawCircle(
+            explosion.position.x,
+            explosion.position.y,
+            GameEngine.BOMB_RADIUS * progress,
+            explosionPaint
+        )
+    }
+
     private fun drawBonus(
         canvas: Canvas,
         bonus: Bonus,
@@ -204,5 +262,6 @@ class Buggame @JvmOverloads constructor(
 
     private companion object {
         const val SKIN_SCALE = 0.9f
+        const val EXPLOSION_DURATION_MS = 400L
     }
 }

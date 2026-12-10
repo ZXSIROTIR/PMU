@@ -66,6 +66,71 @@
                     android:textColor="?android:attr/textColorSecondary"
                     android:textSize="13sp" />
 
+                <TextView
+                    android:id="@+id/textAbilities"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/abilityBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/buttonFreeze"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:maxLines="2"
+                        android:padding="4dp"
+                        android:text="Заморозка"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/buttonBomb"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:maxLines="2"
+                        android:padding="4dp"
+                        android:text="Бомба"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/buttonSlow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:maxLines="2"
+                        android:padding="4dp"
+                        android:text="Замедление"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/buttonMulti"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:maxLines="2"
+                        android:padding="4dp"
+                        android:text="Мультиудар"
+                        android:textSize="11sp" />
+
+                </LinearLayout>
+
             </LinearLayout>
         </ScrollView>
 

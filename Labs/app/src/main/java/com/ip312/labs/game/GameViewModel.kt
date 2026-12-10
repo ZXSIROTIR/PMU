@@ -2,12 +2,17 @@ package com.ip312.labs.game
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ip312.labs.abilities.AbilitiesState
+import com.ip312.labs.abilities.AbilityType
+import com.ip312.labs.abilities.Economy
+import com.ip312.labs.data.AbilityRepository
 import com.ip312.labs.data.GameRecord
 import com.ip312.labs.data.RecordDao
 import com.ip312.labs.data.SettingsRepository
 import com.ip312.labs.data.User
 import com.ip312.labs.gold.GoldRate
 import com.ip312.labs.gold.GoldRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -20,7 +25,8 @@ import kotlinx.coroutines.launch
 class GameViewModel(
     private val settingsRepository: SettingsRepository,
     private val recordDao: RecordDao,
-    private val goldRepository: GoldRepository
+    private val goldRepository: GoldRepository,
+    private val abilityRepository: AbilityRepository
 ) : ViewModel(), GameListener {
 
     val engine = GameEngine().also { it.listener = this }
@@ -35,6 +41,7 @@ class GameViewModel(
 
     private var activePlayer: User? = null
     private var roundMinutes = 1
+    private var startJob: Job? = null
 
     init {
         refreshGoldRate()
@@ -42,38 +49,51 @@ class GameViewModel(
 
     fun startGame(player: User) {
 
-        val settings = settingsRepository.load()
+        startJob?.cancel()
 
-        activePlayer = player
-        roundMinutes = settings.roundMinutes
+        startJob = viewModelScope.launch {
 
-        val config = GameConfig(
-            durationMs = roundMinutes * 60_000L,
-            maxBugs = settings.maxBugs,
-            speedMultiplier = settings.speedMultiplier,
-            sizeMultiplier = settings.sizeMultiplier,
-            bonusIntervalMs = settings.bonusIntervalSeconds * 1000L,
-            goldPoints = currentGoldPoints(),
-            useSkins = !settings.arachnophobia
-        )
+            val settings = settingsRepository.load()
+            val profile = abilityRepository.getProfile(player.id)
 
-        _state.update {
-            it.copy(
-                status = GameStatus.RUNNING,
-                score = 0,
-                hits = 0,
-                misses = 0,
-                secondsLeft = config.durationMs / 1000L,
-                bonusSecondsLeft = 0L,
-                result = null,
-                saveStatus = SaveStatus.NONE,
-                playerName = player.name
+            activePlayer = player
+            roundMinutes = settings.roundMinutes
+
+            val config = GameConfig(
+                durationMs = roundMinutes * 60_000L,
+                maxBugs = settings.maxBugs,
+                speedMultiplier = settings.speedMultiplier,
+                sizeMultiplier = settings.sizeMultiplier,
+                bonusIntervalMs = settings.bonusIntervalSeconds * 1000L,
+                goldPoints = currentGoldPoints(),
+                useSkins = !settings.arachnophobia,
+                abilityCharges = profile.charges
             )
+
+            _state.update {
+                it.copy(
+                    status = GameStatus.RUNNING,
+                    score = 0,
+                    hits = 0,
+                    misses = 0,
+                    secondsLeft = config.durationMs / 1000L,
+                    bonusSecondsLeft = 0L,
+                    result = null,
+                    saveStatus = SaveStatus.NONE,
+                    playerName = player.name,
+                    abilities = AbilitiesState(charges = profile.charges),
+                    coinsEarned = 0
+                )
+            }
+
+            engine.start(config)
+
+            refreshGoldRate()
         }
+    }
 
-        engine.start(config)
-
-        refreshGoldRate()
+    fun useAbility(type: AbilityType) {
+        engine.useAbility(type)
     }
 
     private fun currentGoldPoints(): Int =
@@ -109,9 +129,23 @@ class GameViewModel(
         _events.tryEmit(GameEvent.GoldenBugCaught(points))
     }
 
+    override fun onAbilitiesChanged(state: AbilitiesState) {
+        _state.update { it.copy(abilities = state) }
+    }
+
+    override fun onAbilityUsed(type: AbilityType, chargesLeft: Int) {
+
+        val player = activePlayer ?: return
+
+        viewModelScope.launch {
+            abilityRepository.setCharges(player.id, type, chargesLeft)
+        }
+    }
+
     override fun onGameFinished(result: GameResult) {
 
         val player = activePlayer
+        val earned = Economy.coinsForScore(result.score)
 
         _state.update {
             it.copy(
@@ -119,7 +153,8 @@ class GameViewModel(
                 secondsLeft = 0L,
                 bonusSecondsLeft = 0L,
                 result = result,
-                saveStatus = if (player != null) SaveStatus.SAVING else SaveStatus.NONE
+                saveStatus = if (player != null) SaveStatus.SAVING else SaveStatus.NONE,
+                coinsEarned = if (player != null) earned else 0
             )
         }
 
@@ -139,6 +174,8 @@ class GameViewModel(
 
         viewModelScope.launch {
             val isNewBest = recordDao.saveIfBetter(record)
+
+            abilityRepository.addCoins(player.id, earned)
 
             _state.update {
                 it.copy(

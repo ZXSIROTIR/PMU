@@ -1,6 +1,9 @@
 package com.ip312.labs
 
-import android.graphics.PointF
+class Position(
+    var x: Float,
+    var y: Float
+)
 
 enum class BugType(
     val baseSpeed: Float,
@@ -34,7 +37,7 @@ enum class BugType(
 
 data class Bug(
     val id: Long,
-    val position: PointF,
+    val position: Position,
     val speed: Float,
     val size: Float,
     val type: BugType,
