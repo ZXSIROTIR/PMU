@@ -8,16 +8,18 @@ class MainPagerAdapter(
     activity: FragmentActivity
 ) : FragmentStateAdapter(activity) {
 
-    override fun getItemCount(): Int = 6
+    override fun getItemCount(): Int = 8
 
     override fun createFragment(position: Int): Fragment {
         return when (position) {
             0 -> Game()
             1 -> Registration()
-            2 -> Records()
-            3 -> Rules()
-            4 -> Author()
-            5 -> Settings()
+            2 -> Players()
+            3 -> Shop()
+            4 -> Records()
+            5 -> Rules()
+            6 -> Author()
+            7 -> Settings()
             else -> Game()
         }
     }

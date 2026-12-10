@@ -4,6 +4,7 @@ import androidx.room.Room
 import com.ip312.labs.game.GameViewModel
 import com.ip312.labs.MainViewModel
 import com.ip312.labs.RecordsViewModel
+import com.ip312.labs.ShopViewModel
 import com.ip312.labs.data.AbilityRepository
 import com.ip312.labs.data.AppDatabase
 import com.ip312.labs.data.PlayerRepository
@@ -36,4 +37,5 @@ val appModule = module {
     viewModelOf(::MainViewModel)
     viewModelOf(::GameViewModel)
     viewModelOf(::RecordsViewModel)
+    viewModelOf(::ShopViewModel)
 }
